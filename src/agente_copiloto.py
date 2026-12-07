@@ -189,8 +189,6 @@ def interface_visual():
     caminho_html = Path(__file__).parent / "static" / "index.html"
     return FileResponse(caminho_html)
 
-
-
 @app.post("/analisar")
 def analisar_ativo(payload: PerguntaInvestimento):
     try:
