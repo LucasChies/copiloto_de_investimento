@@ -1,0 +1,7 @@
+openai
+python-dotenv
+requests
+pandas
+azure-search-documents
+fastapi
+uvicorn

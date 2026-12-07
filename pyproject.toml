@@ -1,0 +1,10 @@
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"] # Erros, Pyflakes, Ordenação de Imports e Bugbear
+ignore = ["B008"]
+
+[tool.bandit]
+exclude_dirs = ["tests"]

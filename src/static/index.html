@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Copiloto de Investimentos B3 & FinOps</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 24px; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 1000px; display: flex; flex-direction: column; gap: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+    header h1 { font-size: 1.5rem; color: var(--accent); }
+    header p { font-size: 0.85rem; color: var(--muted); }
+    .badge { background: rgba(16, 185, 129, 0.15); color: var(--accent); padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+    @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .card h2 { font-size: 1.05rem; margin-bottom: 12px; color: #e5e7eb; }
+    textarea, input, select {
+      width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text);
+      padding: 12px; border-radius: 8px; font-size: 0.95rem; margin-bottom: 12px;
+    }
+    textarea:focus, input:focus { outline: none; border-color: var(--accent); }
+    button {
+      background: var(--accent); color: #052e16; font-weight: 700; border: none;
+      padding: 12px 18px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; transition: 0.2s; width: 100%;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary { background: var(--blue); color: white; }
+    .btn-secondary:hover { background: #2563eb; }
+    .resposta-box {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 8px;
+      padding: 16px; min-height: 160px; white-space: pre-wrap; line-height: 1.6; font-size: 0.95rem;
+    }
+    .finops-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+    .metric { background: #0f172a; border: 1px solid var(--border); padding: 12px; border-radius: 8px; }
+    .metric span { display: block; font-size: 0.75rem; color: var(--muted); }
+    .metric strong { font-size: 1.1rem; color: var(--accent); }
+    .tools-list { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .tool-tag { background: rgba(59, 130, 246, 0.15); color: #60a5fa; font-size: 0.75rem; padding: 4px 10px; border-radius: 6px; }
+    .status-msg { font-size: 0.85rem; margin-top: 8px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Copiloto de Investimentos B3 & FinOps</h1>
+        <p>Azure AI Foundry • RAG Regulatório (CVM) • Function Calling Determinístico</p>
+      </div>
+      <span class="badge">Container Apps • Scale-to-Zero</span>
+    </header>
+
+    <div class="grid">
+      <!-- Coluna Principal: Análise -->
+      <div class="card">
+        <h2>Consulta Fundamentalista</h2>
+        <textarea id="pergunta" rows="4" placeholder="Ex: Consulte os dados da CVM de 2024 da Petrobras e me informe a Receita Líquida e o Lucro Líquido. Se a ação estiver a R$ 38,00 com 13 bilhões de ações, calcule o P/L.">Consulte os dados oficiais da CVM de 2024 da Petrobras e me informe qual foi a Receita de Venda de Bens e/ou Serviços e o Lucro Líquido do período. Se a ação estiver cotada a R$ 38,00 com 13 bilhões de ações, calcule também o P/L.</textarea>
+        <button id="btnAnalisar" onclick="analisarAtivo()">Analisar Ativo</button>
+
+        <h2 style="margin-top: 20px;">Parecer do Copiloto</h2>
+        <div id="resultadoAnalise" class="resposta-box">O parecer técnico aparecerá aqui...</div>
+        <div id="toolsAcionadas" class="tools-list"></div>
+      </div>
+
+      <!-- Coluna Lateral: FinOps + Ingestão CVM -->
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="card">
+          <h2>Telemetria FinOps (Tempo Real)</h2>
+          <div class="finops-grid">
+            <div class="metric">
+              <span>Custo Requisição (BRL)</span>
+              <strong id="custoBrl">R$ 0,0000</strong>
+            </div>
+            <div class="metric">
+              <span>Custo Requisição (USD)</span>
+              <strong id="custoUsd">$ 0.0000</strong>
+            </div>
+            <div class="metric">
+              <span>Tokens Totais</span>
+              <strong id="tokensTotais">0</strong>
+            </div>
+            <div class="metric">
+              <span>Projeção 10k Consultas</span>
+              <strong id="projecao10k">R$ 0,00</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Indexar Balanço CVM (RAG)</h2>
+          <label style="font-size: 0.8rem; color: var(--muted);">Empresa (CNPJ B3)</label>
+          <select id="cnpjSelect" onchange="document.getElementById('cnpjInput').value = this.value">
+            <option value="33.000.167/0001-01">Petrobras (33.000.167/0001-01)</option>
+            <option value="33.592.510/0001-54">Vale S.A. (33.592.510/0001-54)</option>
+            <option value="60.872.504/0001-23">Itaú Unibanco (60.872.504/0001-23)</option>
+            <option value="84.429.695/0001-11">WEG S.A. (84.429.695/0001-11)</option>
+          </select>
+          <input type="text" id="cnpjInput" value="33.000.167/0001-01" placeholder="CNPJ da empresa" />
+          <input type="number" id="anoInput" value="2024" min="2010" max="2026" />
+          <button id="btnIndexar" class="btn-secondary" onclick="indexarCvm()">Indexar no AI Search</button>
+          <div id="statusIndexacao" class="status-msg"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function analisarAtivo() {
+      const btn = document.getElementById('btnAnalisar');
+      const box = document.getElementById('resultadoAnalise');
+      const toolsDiv = document.getElementById('toolsAcionadas');
+      const pergunta = document.getElementById('pergunta').value.trim();
+
+      if (pergunta.length < 10) {
+        alert('Digite uma pergunta com pelo menos 10 caracteres.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Consultando CVM e calculando...';
+      box.textContent = 'Processando raciocínio do agente no Azure AI Foundry...';
+      toolsDiv.innerHTML = '';
+
+      try {
+        const res = await fetch('/analisar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pergunta })
+        });
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.detail || 'Erro na requisição');
+
+        box.textContent = data.analise;
+
+        if (data.ferramentas_acionadas) {
+          data.ferramentas_acionadas.forEach(t => {
+            const span = document.createElement('span');
+            span.className = 'tool-tag';
+            span.textContent = 'Tool: ' + t;
+            toolsDiv.appendChild(span);
+          });
+        }
+
+        if (data.telemetria_finops) {
+          const fin = data.telemetria_finops;
+          const unit = fin.unit_economics || {};
+          const tokens = fin.consumo_tokens || {};
+
+          document.getElementById('custoBrl').textContent =
+            unit.custo_estimado_brl !== undefined ? `R$ ${unit.custo_estimado_brl.toFixed(6)}` : 'N/A';
+          document.getElementById('custoUsd').textContent =
+            unit.custo_estimado_usd !== undefined ? `$ ${unit.custo_estimado_usd.toFixed(6)}` : 'N/A';
+          document.getElementById('tokensTotais').textContent =
+            tokens.total ?? fin.tokens_consumidos ?? 0;
+          document.getElementById('projecao10k').textContent =
+            unit.projecao_10k_requisicoes_brl !== undefined ? `R$ ${unit.projecao_10k_requisicoes_brl.toFixed(2)}` : 'N/A';
+        }
+      } catch (err) {
+        box.textContent = 'Erro: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Analisar Ativo';
+      }
+    }
+
+    async function indexarCvm() {
+      const btn = document.getElementById('btnIndexar');
+      const status = document.getElementById('statusIndexacao');
+      const cnpj = document.getElementById('cnpjInput').value.trim();
+      const ano = parseInt(document.getElementById('anoInput').value, 10);
+
+      btn.disabled = true;
+      btn.textContent = 'Baixando e vetorizando...';
+      status.textContent = 'Conectando ao Portal de Dados Abertos da CVM...';
+
+      try {
+        const res = await fetch('/indexar-cvm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ano, cnpj })
+        });
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.detail || 'Erro ao indexar');
+
+        if (data.status === 'sucesso') {
+          status.style.color = '#10b981';
+          status.textContent = `Sucesso! ${data.linhas_indexadas} linhas de ${data.empresa} indexadas.`;
+        } else {
+          status.style.color = '#fbbf24';
+          status.textContent = data.mensagem;
+        }
+      } catch (err) {
+        status.style.color = '#ef4444';
+        status.textContent = 'Erro: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Indexar no AI Search';
+      }
+    }
+  </script>
+</body>
+</html>
