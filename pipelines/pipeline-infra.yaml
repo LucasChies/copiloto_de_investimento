@@ -1,0 +1,124 @@
+trigger: none
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  serviceConnection: 'AZURE-SC-IDP-bicep-copilot-investment'
+  workingDirectory: '$(System.DefaultWorkingDirectory)/infra'
+  subscriptionId: 'acd04ad8-75ec-45d0-b09a-97e81fe26a93'
+
+stages:
+  - stage: Validate_and_Security
+    displayName: 'Lint & Security Scan (DevSecOps)'
+    jobs:
+      - job: StaticAnalysis
+        displayName: 'TFLint & Checkov'
+        steps:
+          - task: ms-devlabs.custom-terraform-tasks.custom-terraform-installer-task.TerraformInstaller@1
+            displayName: 'Instalar Terraform'
+            inputs:
+              terraformVersion: '1.7.0'
+
+          - script: |
+              terraform fmt -check -recursive
+            workingDirectory: $(workingDirectory)
+            displayName: 'Terraform Format Check'
+
+          - script: |
+              curl -fsSL -o tflint.zip "https://github.com/terraform-linters/tflint/releases/latest/download/tflint_linux_amd64.zip"
+              mkdir -p "$HOME/bin"
+              unzip -o tflint.zip -d "$HOME/bin"
+              rm -f tflint.zip
+              export PATH="$HOME/bin:$PATH"
+              tflint --version
+              tflint --init
+              tflint
+            workingDirectory: $(workingDirectory)
+            displayName: 'Executar TFLint'
+
+          - script: |
+              pip install checkov
+              checkov -d . --framework terraform --soft-fail
+            workingDirectory: $(workingDirectory)
+            displayName: 'Auditoria de Segurança com Checkov'
+            # Nota: remova o --soft-fail quando quiser bloquear deploys com alertas médios/baixos
+
+  - stage: Plan_and_Apply
+    displayName: 'Terraform Plan & Apply'
+    dependsOn: Validate_and_Security
+    condition: succeeded()
+    jobs:
+      - job: DeployInfra
+        steps:
+          - task: ms-devlabs.custom-terraform-tasks.custom-terraform-installer-task.TerraformInstaller@1
+            displayName: 'Instalar Terraform'
+            inputs:
+              terraformVersion: '1.7.0'
+
+          - task: TerraformTaskV4@4
+            displayName: 'Terraform Init'
+            env:
+              ARM_SUBSCRIPTION_ID: $(subscriptionId)
+            inputs:
+              provider: 'azurerm'
+              command: 'init'
+              workingDirectory: $(workingDirectory)
+              backendServiceArm: $(serviceConnection)
+              backendAzureRmSubscriptionId: $(subscriptionId)
+              backendAzureRmResourceGroupName: 'tfstate'
+              backendAzureRmStorageAccountName: 'tfstate11226'
+              backendAzureRmContainerName: 'tfstate'
+              backendAzureRmKey: 'copiloto-investimentos.tfstate'
+
+          - task: TerraformTaskV4@4
+            displayName: 'Terraform Plan'
+            env:
+              ARM_SUBSCRIPTION_ID: $(subscriptionId)
+            inputs:
+              provider: 'azurerm'
+              command: 'plan'
+              workingDirectory: $(workingDirectory)
+              environmentServiceNameAzureRM: $(serviceConnection)
+
+          - task: TerraformTaskV4@4
+            displayName: 'Terraform Apply'
+            condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/master'))
+            env:
+              ARM_SUBSCRIPTION_ID: $(subscriptionId)
+            inputs:
+              provider: 'azurerm'
+              command: 'apply'
+              workingDirectory: $(workingDirectory)
+              environmentServiceNameAzureRM: $(serviceConnection)
+              commandOptions: '-auto-approve'
+
+  - stage: Build_and_Deploy
+    displayName: 'Build Docker & Deploy Container App'
+    dependsOn: Plan_and_Apply
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/master'))
+    jobs:
+      - job: DeployContainerApp
+        steps:
+          - task: AzureCLI@2
+            displayName: 'Build no ACR e Update no Container App'
+            inputs:
+              azureSubscription: $(serviceConnection)
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                ACR_NAME="acrcopilotofin001"
+                APP_NAME="ca-copiloto-fin-001"
+                RG_NAME="rg-copiloto-investimentos-dev"
+                IMAGE_TAG="$ACR_NAME.azurecr.io/copiloto-api:$(Build.BuildId)"
+
+                az extension add --name containerapp --upgrade --yes
+
+                # Build remoto no ACR. O Dockerfile precisa estar na raiz do repositório.
+                az acr build --registry $ACR_NAME --image copiloto-api:$(Build.BuildId) .
+
+                # Atualiza o Container App com a nova imagem
+                az containerapp update \
+                  --name $APP_NAME \
+                  --resource-group $RG_NAME \
+                  --image $IMAGE_TAG
