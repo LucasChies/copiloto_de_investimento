@@ -4,9 +4,9 @@ pool:
   vmImage: 'ubuntu-latest'
 
 variables:
-  serviceConnection: 'AZURE-SC-IDP-bicep-copilot-investment'
+  serviceConnection: 'SUA_SERVICE_CONNECTION'
   workingDirectory: '$(System.DefaultWorkingDirectory)/infra'
-  subscriptionId: 'acd04ad8-75ec-45d0-b09a-97e81fe26a93'
+  subscriptionId: 'SUA_SUBSCRIPTION_ID'
 
 stages:
   - stage: Validate_and_Security
