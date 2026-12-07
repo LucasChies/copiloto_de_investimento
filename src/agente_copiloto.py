@@ -1,18 +1,19 @@
 import json
 import os
+from pathlib import Path
+
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from openai import AzureOpenAI
 from pydantic import BaseModel, Field
+
 from src.ferramentas_financeiras import (
     buscar_dados_cvm_rag,
     calcular_indicadores_fundamentalistas,
 )
-from src.indexador_cvm import indexar_balanco_cvm
 from src.finops_tracker import FinOpsTracker
-from pathlib import Path
-from fastapi.responses import FileResponse
-
+from src.indexador_cvm import indexar_balanco_cvm
 
 load_dotenv()
 
@@ -96,7 +97,8 @@ tools = [
                 "properties": {
                     "consulta": {
                         "type": "string",
-                        "description": "Pergunta ou termo contábil para buscar nos balanços da CVM (ex: 'Receita líquida Petrobras 2024')",
+                        "description": "Pergunta ou termo contábil para buscar nos balanços da CVM "
+                        "(ex: 'Receita líquida Petrobras 2024')",
                     }
                 },
                 "required": ["consulta"],
@@ -118,8 +120,9 @@ def consultar_copiloto(pergunta_usuario: str) -> dict:
                 "Você é um Analista de Investimentos Sênior especializado no mercado brasileiro (B3). "
                 "Use 'buscar_dados_cvm_rag' sempre que precisar de números contábeis oficiais de empresas. "
                 "Use 'calcular_indicadores_fundamentalistas' para calcular múltiplos com precisão. "
-                "Se 'auditoria_anomalias.anomalia_detectada' for verdadeiro, destaque obrigatoriamente uma seção "
-                "Alertas de Auditoria e Anomalias' explicando os riscos identificados. "
+                "Se 'auditoria_anomalias.anomalia_detectada' for verdadeiro, "
+                "destaque obrigatoriamente uma seção "
+                "'Alertas de Auditoria e Anomalias' explicando os riscos identificados. "
                 "Nunca invente dados contábeis ou faça cálculos de cabeça. Cite a fonte CVM."
 
             ),
@@ -188,6 +191,8 @@ def interface_visual():
     """Serve a interface web estática na URL principal sem custo adicional."""
     caminho_html = Path(__file__).parent / "static" / "index.html"
     return FileResponse(caminho_html)
+
+
 
 @app.post("/analisar")
 def analisar_ativo(payload: PerguntaInvestimento):

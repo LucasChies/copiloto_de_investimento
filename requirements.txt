@@ -5,3 +5,8 @@ pandas
 azure-search-documents
 fastapi
 uvicorn
+
+# Qualidade e segurança (esteira de CI)
+pytest
+ruff
+bandit

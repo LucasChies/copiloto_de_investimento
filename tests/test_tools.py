@@ -1,5 +1,7 @@
 import json
+
 from src.ferramentas_financeiras import calcular_indicadores_fundamentalistas
+
 
 def test_calculo_indicadores_padrao():
     resultado_json = calcular_indicadores_fundamentalistas(

@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+
 from src.finops_tracker import FinOpsTracker
 
 

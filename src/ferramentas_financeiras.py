@@ -1,5 +1,6 @@
 import json
 import os
+
 from azure.core.credentials import AzureKeyCredential
 from azure.search.documents import SearchClient
 from azure.search.documents.models import VectorizedQuery
@@ -30,22 +31,27 @@ def calcular_indicadores_fundamentalistas(
 
     if p_l < 0 or lucro < 0:
         alertas_anomalia.append(
-            "ALERTA DE ANOMALIA (Prejuízo / P/L Negativo): A companhia apresentou lucro líquido negativo no período, "
+            "ALERTA DE ANOMALIA (Prejuízo / P/L Negativo): "
+            "A companhia apresentou lucro líquido negativo no período, "
             "exigindo investigação sobre eventos não recorrentes ou deterioração operacional."
         )
 
     if patrimonio < 0:
         alertas_anomalia.append(
-            "ALERTA CRÍTICO (Passivo a Descoberto): Patrimônio Líquido negativo na CVM, indicando risco elevado de solvência."
+            "ALERTA CRÍTICO (Passivo a Descoberto): "
+            "Patrimônio Líquido negativo na CVM, indicando risco elevado de solvência."
         )
     elif patrimonio > 0 and roe < 0:
         alertas_anomalia.append(
-            "ALERTA DE ANOMALIA (ROE Negativo): Retorno sobre o Patrimônio Líquido abaixo de 0%, sinalizando destruição de valor no exercício."
+            "ALERTA DE ANOMALIA (ROE Negativo): "
+            "Retorno sobre o Patrimônio Líquido abaixo de 0%, "
+            "sinalizando destruição de valor no exercício."
         )
 
     if dy > 25.0:
         alertas_anomalia.append(
-            f"ALERTA DE DISTORÇÃO (Dividend Yield de {round(dy, 2)}% > 25%): Rendimento atípico, sugerindo distribuição extraordinária "
+            f"ALERTA DE DISTORÇÃO (Dividend Yield de {round(dy, 2)}% > 25%): "
+            "Rendimento atípico, sugerindo distribuição extraordinária "
             "não recorrente, desinvestimento ou queda abrupta na cotação."
         )
 
@@ -56,7 +62,7 @@ def calcular_indicadores_fundamentalistas(
         "Dividend Yield (%)": round(dy, 2) if dividendos > 0 else "Dividendos não informados",
         "auditoria_anomalias": {
             "anomalia_detectada": len(alertas_anomalia) > 0,
-            "alertas": alertas_anomalia if alertas_anomalia else ["Nenhuma anomalia ou distorção contábil detectada."],
+            "alertas": alertas_anomalia or ["Nenhuma anomalia ou distorção contábil detectada."],
         },
     }
     return json.dumps(resultado, ensure_ascii=False)

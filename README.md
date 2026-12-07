@@ -6,11 +6,11 @@
 [![Azure Container Apps](https://shields.io)](https://microsoft.com)
 [![DevSecOps](https://shields.io)]()
 
-Agente autônomo de análise fundamentalista para o mercado financeiro brasileiro (**B3**), construído sobre a arquitetura do **Azure AI Foundry**, combinando **Frontend Web embutido**, **RAG Híbrido** com demonstrativos oficiais da **CVM (DRE + Balanço Patrimonial)**, **Function Calling** determinístico em Python e governança de **Unit Economics (FinOps)** em tempo real.
+Agente de análise fundamentalista para o mercado financeiro brasileiro (**B3**), construído sobre a arquitetura do **Azure AI Foundry**, combinando **Frontend Web embutido**, **RAG Híbrido** com demonstrativos oficiais da **CVM (DRE + Balanço Patrimonial)**, **Function Calling** com cálculos determinísticos em Python e governança de **Unit Economics (FinOps)** em tempo real.
 
 ---
 
-## 🖼️ Demonstração em Produção
+## 🖼️ Demonstração em Execução
 
 ![Interface do Copiloto B3 & FinOps](docs/demo-copiloto.png)
 
@@ -24,14 +24,14 @@ flowchart LR
     User([Investidor / Portal Web]) -->|HTTPS| ACA[Azure Container Apps<br/>FastAPI + Frontend HTML/CSS/JS<br/>Scale-to-Zero]
     
     subgraph Governança & Segurança
-        KV[Azure Key Vault<br/>RBAC + Managed Identity] -.->|Injeção Segura de Segredos| ACA
-        ACR[Azure Container Registry] -.->|Pull sem Senha| ACA
+        KV[Azure Key Vault<br/>Access Policies + Managed Identity] -.->|Injeção Segura de Segredos| ACA
+        ACR[Azure Container Registry] -.->|Pull da imagem| ACA
     end
 
     subgraph Inteligência Artificial & Dados
         ACA <-->|Chat & Multi-Step Tool Calling| OAI[Azure OpenAI<br/>gpt-4o-mini]
         ACA <-->|Busca Híbrida Vetorial| SRCH[Azure AI Search<br/>Índice DRE + BPP CVM]
-        ACA -->|Cálculo Exato| PY[Motor Python<br/>LPA, P/L, ROE, DY]
+        ACA -->|Cálculo determinístico| PY[Motor Python<br/>LPA, P/L, ROE, DY]
         CVM[(Portal Dados Abertos CVM)] -->|Ingestão / Embeddings| SRCH
     end
 ```
@@ -40,7 +40,7 @@ flowchart LR
 
 ## ✨ Diferenciais Técnicos & Arquiteturais
 
-1. **Agente Multi-Tool com Encadeamento Autônomo:**
+1. **Agente Multi-Tool com Encadeamento de Ferramentas:**
    - **Prevenção de Alucinação Matemática:** O LLM não calcula indicadores "de cabeça". Ele extrai os parâmetros contábeis e aciona funções determinísticas em Python (`calcular_indicadores_fundamentalistas`) para calcular **LPA, P/L, ROE e Dividend Yield** com exatidão.
    - **RAG Regulatório Multi-Demonstrativo (CVM):** Através de **Busca Híbrida (Texto + Vetores HNSW)** no **Azure AI Search** com `text-embedding-3-small`, o copiloto ingere e consulta tanto a **DRE** (Receita, Lucro Líquido) quanto o **Balanço Patrimonial Passivo — BPP** (Patrimônio Líquido) diretamente do Portal de Dados Abertos da CVM.
 2. **Auditoria Contábil & Detecção de Anomalias Financeiras:**
@@ -51,7 +51,7 @@ flowchart LR
      - **Dividend Yield Atípico (> 25%)** (distorções de preço, desinvestimentos ou distribuições extraordinárias).
 3. **FinOps & Unit Economics Nativo (Custo Zero Extra de Interface):**
    - **Frontend Embutido:** Interface web responsiva (HTML/CSS/JS) servida diretamente pelo FastAPI dentro do mesmo container, eliminando custos adicionais de hospedagem estática ou App Service extra.
-   - **Telemetria em Tempo Real:** Cada análise exibe o custo exato da requisição em **USD** e **BRL** (separando tokens de *Prompt*, *Completion* e *Embeddings*) e projeta o custo em escala para **10.000 consultas** (~R\$ 39,29).
+   - **Telemetria em Tempo Real:** Cada análise exibe o custo estimado da requisição em **USD** e **BRL** (separando tokens de *Prompt*, *Completion* e *Embeddings*) e projeta o custo em escala para **10.000 consultas** (~R\$ 39,29).
    - **Hospedagem Serverless (`min_replicas = 0`):** Azure Container Apps configurado com *scale-to-zero*, zerando custos ociosos.
    - **Tagueamento FinOps:** Todos os recursos provisionados via Terraform possuem tags obrigatórias (`Projeto`, `CentroCusto`, `Ambiente`, `ManagedBy`) para rastreabilidade no *Azure Cost Management*.
    - 
@@ -65,34 +65,34 @@ Toda a infraestrutura foi provisionada como código (**IaC com Terraform**) segu
 | :--- | :--- | :--- |
 | **Azure Container Apps (`min_replicas = 0`)** | **FinOps** | Hospedagem *serverless* com **Scale-to-Zero**. Diferente de um App Service dedicado (que cobra 24/7 mesmo ocioso), o container escala a zero quando não há requisições, **eliminando custos ociosos** em ambientes de portfólio e homologação. |
 | **Frontend Embutido no FastAPI** | **FinOps** | Interface web (HTML/CSS/JS) servida diretamente pelo mesmo container da API, evitando custos extras de provisionamento de *Static Web Apps*, *Storage Accounts* ou servidores frontend separados. |
-| **Azure Key Vault + RBAC** | **DevSecOps** | Armazenamento centralizado de chaves críticas (`AZURE_OPENAI_KEY`, `AZURE_SEARCH_KEY`). Nenhuma credencial fica exposta no código-fonte, variáveis de ambiente planas ou histórico do Git. |
-| **Managed Identity (Zero-Trust)** | **DevSecOps** | Autenticação nativa entre serviços do Azure. O Container Apps lê os segredos do Key Vault e baixa imagens do ACR usando identidade gerenciada pelo Entra ID, **eliminando senhas e tokens estáticos**. |
-| **Azure Container Registry (`admin_enabled = false`)** | **DevSecOps** | Usuário administrador desabilitado por padrão, restringindo o *pull* de imagens Docker exclusivamente via permissão RBAC (`AcrPull`) atribuída ao Container App. |
+| **Azure Key Vault + Managed Identity** | **DevSecOps** | Armazenamento centralizado de chaves críticas (`AZURE_OPENAI_KEY`, `AZURE_SEARCH_KEY`), injetadas no Container App a partir do Key Vault. O `.env` serve só para desenvolvimento local e está no `.gitignore`. |
+| **Managed Identity** | **DevSecOps** | O Container App lê os segredos do Key Vault com identidade gerenciada pelo Entra ID, sem credencial armazenada para esse acesso. |
+| **Azure Container Registry** | **DevSecOps** | Hoje o *pull* usa a credencial de administrador do ACR, guardada como segredo do Container App. A migração para a permissão `AcrPull` via Managed Identity está pendente. |
 | **Azure AI Foundry (`gpt-4o-mini` + `text-embedding-3-small`)** | **FinOps** | Seleção de modelos de alta eficiência e baixo custo por token, mantendo o custo médio abaixo de **R$ 0,004 por análise completa** com RAG híbrido. |
-| **Esteiras CI/CD (Azure DevOps)** | **DevSecOps** | Gates automatizados de qualidade e segurança antes de qualquer deploy: **TFLint** e **Checkov** na infraestrutura (Terraform); **Ruff**, **Bandit (SAST)** e **Pytest** na aplicação Python. |
+| **Esteiras CI/CD (Azure DevOps)** | **DevSecOps** | Gates de qualidade antes do deploy: **Ruff**, **Bandit (SAST)** e **Pytest** na aplicação, que bloqueiam o deploy em caso de falha. Na infraestrutura, **TFLint** e **Checkov** (este em modo informativo). |
 
 
 ## 📂 Estrutura do Projeto
 
 ```text
 ├── .azure-pipelines/
-│   ├── pipeline-infra.yml          # CI/CD de Infraestrutura (TFLint + Checkov + Terraform)
-│   └── pipeline-app.yml            # CI/CD da Aplicação (Ruff + Bandit + Pytest + ACR/ACA)
+│   ├── pipeline-infra.yaml         # CI/CD de Infraestrutura (TFLint + Checkov + Terraform)
+│   └── pipeline-app.yaml           # CI/CD da Aplicação (Ruff + Bandit + Pytest + ACR/ACA)
 ├── infra/
 │   ├── main.tf                     # Recursos Azure (OpenAI, AI Search, Key Vault, ACR, ACA)
-│   └── outputs.tf                  # Endpoints públicos e referências
+│   └── output.tf                   # Endpoints públicos e referências
 ├── docs/
 │   ├── demo-copiloto.png           # Evidência do funcionamento da ferramenta
 │   └── Azure-Infra-copiloto.png    # Infraestrutura do Azure
 ├── src/
 │   ├── agente_copiloto.py          # API FastAPI, rotas do Frontend e orquestrador Multi-Tool
+│   ├── static/
+│   │   └── index.html              # Interface Web do Copiloto com painel FinOps em tempo real
 │   ├── ferramentas_financeiras.py  # Funções de cálculo fundamentalista e busca híbrida RAG
 │   ├── indexador_cvm.py            # Pipeline ETL de ingestão (DRE + BPP CVM) e embeddings
 │   └── finops_tracker.py           # Motor de telemetria e Unit Economics (USD/BRL)
-├── static/
-│   └── index.html                  # Interface Web do Copiloto com painel FinOps em tempo real
 ├── tests/
-│   ├── test_ferramentas.py         # Testes unitários dos indicadores financeiros
+│   ├── test_tools.py               # Testes unitários dos indicadores financeiros
 │   └── test_finops.py              # Testes unitários de cálculo de custo por token
 ├── Dockerfile                      # Imagem otimizada Python 3.11-slim
 ├── pyproject.toml                  # Configurações do Ruff e Bandit
