@@ -4,7 +4,7 @@ pool:
   vmImage: 'ubuntu-latest'
 
 variables:
-  serviceConnection: 'AZURE-SC-IDP-bicep-copilot-investment'
+  serviceConnection: 'SUA-SERVICE-CONNECTION'
 
 stages:
   - stage: Quality
