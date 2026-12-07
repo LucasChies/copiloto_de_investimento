@@ -7,9 +7,9 @@ terraform {
     }
   }
   backend "azurerm" {
-    resource_group_name  = "tfstate"
-    storage_account_name = "tfstate11226"
-    container_name       = "tfstate"
+    resource_group_name  = ""
+    storage_account_name = ""
+    container_name       = ""
     key                  = "copiloto-investimentos.tfstate"
   }
 }
@@ -29,10 +29,10 @@ locals {
   }
 
   # Recursos já existentes (não gerenciados por este código)
-  openai_resource_group       = "quantra"
-  openai_account_name         = "ai-cloudcgroup"
-  openai_deployment           = "ai-copilot-finance"
-  openai_embedding_deployment = "text-embedding-3-small"
+  openai_resource_group       = ""
+  openai_account_name         = ""
+  openai_deployment           = ""
+  openai_embedding_deployment = ""
 
   # Região dos serviços de compute (Container Apps)
   app_location = "eastus"
@@ -59,7 +59,7 @@ resource "azurerm_resource_group" "rg" {
 
 # 2. Azure AI Search (Banco Vetorial para RAG de Relatórios da CVM)
 resource "azurerm_search_service" "ai_search" {
-  name                          = "srch-copiloto-fin-001" # Deve ser único globalmente
+  name                          = "srch-copiloto-fin-001" 
   resource_group_name           = azurerm_resource_group.rg.name
   location                      = "eastus"
   sku                           = "free"
@@ -75,14 +75,14 @@ resource "azurerm_search_service" "ai_search" {
 
 # 3. Azure Key Vault (Cofre de Segredos)
 resource "azurerm_key_vault" "kv" {
-  name                       = "kv-copiloto-fin-001" # Deve ser único globalmente (máx 24 caracteres)
+  name                       = "kv-copiloto-fin-001" 
   location                   = azurerm_resource_group.rg.location
   resource_group_name        = azurerm_resource_group.rg.name
   tenant_id                  = data.azurerm_client_config.current.tenant_id
   sku_name                   = "standard"
   soft_delete_retention_days = 7
   purge_protection_enabled   = true
-  enable_rbac_authorization  = false # usa access policies, pois a service connection não pode criar role assignments
+  enable_rbac_authorization  = false 
 
   network_acls {
     default_action = "Allow"
@@ -124,11 +124,11 @@ resource "azurerm_key_vault_secret" "search_key" {
 
 # 4. Azure Container Registry (ACR) para guardar a imagem Docker
 resource "azurerm_container_registry" "acr" {
-  name                = "acrcopilotofin001" # Apenas letras e números, único globalmente
+  name                = "acrcopilotofin001" 
   resource_group_name = azurerm_resource_group.rg.name
   location            = local.app_location
   sku                 = "Basic"
-  admin_enabled       = true # Necessário sem role assignment (AcrPull). Trocar por RBAC quando possível.
+  admin_enabled       = true 
   tags                = local.tags_finops
 }
 
@@ -144,7 +144,7 @@ resource "azurerm_log_analytics_workspace" "logs" {
 
 # 6. Ambiente do Container Apps
 resource "azurerm_container_app_environment" "aca_env" {
-  name                       = "cae-copiloto-fin-001"
+  name                       = "ca-copiloto-fin-001"
   location                   = local.app_location
   resource_group_name        = azurerm_resource_group.rg.name
   log_analytics_workspace_id = azurerm_log_analytics_workspace.logs.id
@@ -208,7 +208,7 @@ resource "azurerm_container_app" "aca" {
 
   ingress {
     external_enabled = true
-    target_port      = 8000 # Imagem de exemplo escuta na 80. Troque para 8000 com a sua imagem.
+    target_port      = 8000 
     transport        = "auto"
     traffic_weight {
       percentage      = 100
